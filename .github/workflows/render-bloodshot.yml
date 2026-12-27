@@ -29,9 +29,12 @@ jobs:
             fribidi icu glu cairo libpng libexif zlib \
             noto-fonts ttf-dejavu ttf-liberation \
             git curl unzip pkgconf rsync
-          mkdir -p "$HOME/.local/opt/wgpu-29"
+          mkdir -p /opt/wgpu-29
           curl -fsSL https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/wgpu-linux-x86_64-release.zip -o /tmp/wgpu.zip
-          unzip -q /tmp/wgpu.zip -d "$HOME/.local/opt/wgpu-29"
+          unzip -q /tmp/wgpu.zip -d /opt/wgpu-29
+          cp -a /opt/wgpu-29/include/. /usr/local/include/
+          cp -a /opt/wgpu-29/lib/libwgpu_native.* /usr/local/lib/
+          ldconfig
 
       - name: Checkout your repo
         uses: actions/checkout@v4
@@ -52,7 +55,7 @@ jobs:
         working-directory: bloodshot
         env:
           BLOODSHOT_TRACE: cpu
-          WGPU_HOME: /root/.local/opt/wgpu-29
+          WGPU_HOME: /opt/wgpu-29
         run: |
           FILM="${{ inputs.film }}"
           mkdir -p out
