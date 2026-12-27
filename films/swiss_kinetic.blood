@@ -46,7 +46,7 @@ priv fn draw_metric_card(
     let _ = bloodshot.draw_panel_spec(mut v, "${key}_bg", rect, bloodshot.PanelSpec {
         radius: 10.0, fill, border, border_w: 1.0
     })
-    let bar = ui.Rect.new(x + 18.0, y + 14.0, (w - 36.0) * e, 2.0)
+    let bar = ui.Rect.new(x + 18.0, y + 14.0, 1.0 + (w - 37.0) * e, 2.0)
     let _ = bloodshot.draw_panel_spec(mut v, "${key}_bar", bar, bloodshot.PanelSpec {
         fill: bloodshot.mix_color(BG, ACCENT, e)
     })
@@ -100,7 +100,7 @@ impl bloodshot.Painter for KineticRig {
             })
 
             // Sweeping Swiss divider rule
-            let rule_rect = ui.Rect.new(MARGIN_X, 118.0, CONTENT_W * u_rule, 1.5)
+            let rule_rect = ui.Rect.new(MARGIN_X, 118.0, 1.0 + (CONTENT_W - 1.0) * u_rule, 1.5)
             let _ = bloodshot.draw_panel_spec(mut v, "top_rule", rule_rect, bloodshot.PanelSpec {
                 fill: bloodshot.mix_color(HAIRLINE, ACCENT, u_flash * 0.65)
             })
@@ -134,7 +134,7 @@ impl bloodshot.Painter for KineticRig {
             // Bottom timeline progress rail
             let rail_bg = ui.Rect.new(MARGIN_X, 496.0, CONTENT_W, 2.0)
             let _ = bloodshot.draw_panel_spec(mut v, "rail_bg", rail_bg, bloodshot.PanelSpec { fill: HAIRLINE })
-            let rail_fg = ui.Rect.new(MARGIN_X, 496.0, CONTENT_W * u_prog, 2.0)
+            let rail_fg = ui.Rect.new(MARGIN_X, 496.0, 1.0 + (CONTENT_W - 1.0) * u_prog, 2.0)
             let _ = bloodshot.draw_panel_spec(mut v, "rail_fg", rail_fg, bloodshot.PanelSpec { fill: ACCENT })
         }
     }
