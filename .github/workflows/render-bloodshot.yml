@@ -1,1 +1,55 @@
 
+name: Render Bloodshot Test Film
+
+on:
+  workflow_dispatch:
+    inputs:
+      film:
+        description: "Kaunsi example film render karni hai?"
+        required: true
+        default: "copper_relay"
+        type: choice
+        options:
+          - copper_relay
+          - celadon
+
+jobs:
+  render:
+    runs-on: macos-15
+    timeout-minutes: 20
+
+    steps:
+      - name: Clone Bloodshot (dev branch)
+        run: |
+          git clone --depth 1 -b dev https://github.com/anomalyco/bloodshot.git bloodshot
+
+      - name: Setup Blood 0.0.23 toolchain
+        working-directory: bloodshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ./scripts/bloodshot setup --no-oidn
+
+      - name: Verify and Render Film
+        working-directory: bloodshot
+        run: |
+          FILM="${{ inputs.film }}"
+          mkdir -p out
+
+          ./scripts/bloodshot verify "$FILM"
+
+          if [ "$FILM" = "copper_relay" ]; then
+            ./target/copper_relay --still out/preview_f90.png --at f90
+            ./scripts/bloodshot render copper_relay out/copper_relay.mp4
+          else
+            ./target/celadon --still out/preview_f57.png --at f57
+            ./scripts/bloodshot render celadon out/celadon.mp4
+          fi
+
+          ls -lh out/
+
+      - name: Upload Rendered MP4 & Preview PNG
+        uses: actions/upload-artifact@v4
+        with:
+          name: bloodshot-${{ inputs.film }}
+          path: bloodshot/out/*
