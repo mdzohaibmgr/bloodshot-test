@@ -1,0 +1,207 @@
+/// Swiss Kinetic. A 5.0s 1080p60 editorial kinetic typography reel with masked rise, slot-roll and 120 BPM audio.
+/// Stage coordinates: 960 x 540 points.
+namespace bloodshot.swiss_kinetic
+
+priv const BG: ui.Color = ui.Color.srgb(12u8, 13u8, 16u8, 1.0)
+priv const CARD: ui.Color = ui.Color.srgb(22u8, 24u8, 30u8, 1.0)
+priv const HAIRLINE: ui.Color = ui.Color.srgb(56u8, 60u8, 68u8, 1.0)
+priv const MUTED: ui.Color = ui.Color.srgb(138u8, 144u8, 156u8, 1.0)
+priv const PAPER: ui.Color = ui.Color.srgb(245u8, 242u8, 232u8, 1.0)
+priv const ACCENT: ui.Color = ui.Color.srgb(242u8, 88u8, 46u8, 1.0)
+
+priv const MARGIN_X: f32 = 72.0
+priv const CONTENT_W: f32 = 816.0
+
+priv fn clock() -> bloodshot.BeatGrid { bloodshot.BeatGrid.new(120.0) }
+
+priv fn ease_out(u: f32) -> f32 {
+    bloodshot.ease_at(bloodshot.Ease.Bezier { x1: 0.16, y1: 1.0, x2: 0.30, y2: 1.0 }, ui.clamp01(u))
+}
+
+priv fn ease_io(u: f32) -> f32 {
+    bloodshot.ease_at(bloodshot.Ease.Bezier { x1: 0.42, y1: 0.0, x2: 0.18, y2: 1.0 }, ui.clamp01(u))
+}
+
+@derive(Copy)
+pub struct KineticRig {
+    pub badge_w: f32
+    pub tag_w: f32
+}
+
+priv fn draw_metric_card(
+    mut v: ui.View<bloodshot.PreviewMsg>,
+    mut stage: bloodshot.Stage,
+    key: str,
+    x: f32,
+    w: f32,
+    progress: f32,
+    value: str,
+    label: str,
+) {
+    let e = ease_out(progress)
+    let y = 374.0 + (1.0 - e) * 26.0
+    let fill = bloodshot.mix_color(BG, CARD, e)
+    let border = bloodshot.mix_color(BG, HAIRLINE, e)
+    let rect = ui.Rect.new(x, y, w, 92.0)
+    let _ = bloodshot.draw_panel_spec(mut v, "${key}_bg", rect, bloodshot.PanelSpec {
+        radius: 10.0, fill, border, border_w: 1.0
+    })
+    let bar_w = (w - 36.0) * e
+    if bar_w > 1.0 {
+        let bar = ui.Rect.new(x + 18.0, y + 14.0, bar_w, 2.0)
+        let _ = bloodshot.draw_panel_spec(mut v, "${key}_bar", bar, bloodshot.PanelSpec {
+            fill: bloodshot.mix_color(CARD, ACCENT, e)
+        })
+    }
+    bloodshot.draw_text_spec(mut v, mut stage, "${key}_val", value, bloodshot.TextSpec {
+        x: x + 18.0, y: y + 26.0, size_pt: 28.0, face: ui.FACE_BOLD
+        ink: bloodshot.mix_color(CARD, PAPER, e)
+    })
+    bloodshot.draw_text_spec(mut v, mut stage, "${key}_lbl", label, bloodshot.TextSpec {
+        x: x + 18.0, y: y + 62.0, size_pt: 11.0, face: ui.FACE_MEDIUM
+        ink: bloodshot.mix_color(CARD, MUTED, e)
+    })
+}
+
+impl bloodshot.Painter for KineticRig {
+    fn draw(r: KineticRig, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = sample.t_ns
+        let g = clock()
+
+        let u_rule = ease_out(bloodshot.ramp(t, g.beat_ns(0), bloodshot.ms(650)))
+        let u_badge = ease_out(bloodshot.ramp(t, g.beat_ns(1), bloodshot.ms(420)))
+        let u_head = ease_out(bloodshot.ramp(t, g.beat_ns(2), bloodshot.ms(520)))
+        let u_sub = ease_out(bloodshot.ramp(t, g.beat_ns(3), bloodshot.ms(460)))
+        let u_roll = ease_io(bloodshot.ramp(t, g.beat_ns(5), bloodshot.ms(460)))
+        let u_flash = bloodshot.flash(t, g.beat_ns(5), bloodshot.ms(380))
+        let u_c1 = bloodshot.ramp(t, g.beat_ns(6), bloodshot.ms(420))
+        let u_c2 = bloodshot.ramp(t, g.beat_ns(6) + bloodshot.ms(140), bloodshot.ms(420))
+        let u_c3 = bloodshot.ramp(t, g.beat_ns(6) + bloodshot.ms(280), bloodshot.ms(420))
+        let u_prog = ui.clamp01(bloodshot.secs(t) / 5.0)
+
+        let root_st = v.style(ui.Style { bg: .Some(BG) })
+        v.stack("swiss_root", ui.Box { style: root_st, w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            stage.set_cinema_grade(bloodshot.gpu.CinemaGrade.apple_dark())
+
+            // Top Swiss header row: pill badge + deterministic index
+            let pill_w = r.badge_w + 40.0
+            let pill_rect = ui.Rect.new(MARGIN_X, 58.0 + (1.0 - u_badge) * 10.0, pill_w, 30.0)
+            let _ = bloodshot.draw_pill_spec(mut v, "badge_pill", pill_rect, bloodshot.PillSpec {
+                fill: bloodshot.mix_color(BG, CARD, u_badge)
+                border: bloodshot.mix_color(BG, HAIRLINE, u_badge), border_w: 1.0
+            })
+            let dot_rect = ui.Rect.new(MARGIN_X + 14.0, 69.0 + (1.0 - u_badge) * 10.0, 8.0, 8.0)
+            let _ = bloodshot.draw_panel_spec(mut v, "badge_dot", dot_rect, bloodshot.PanelSpec {
+                radius: 4.0, fill: bloodshot.mix_color(BG, ACCENT, u_badge)
+            })
+            bloodshot.draw_text_spec(mut v, mut stage, "badge_txt", "BLOODSHOT · 01", bloodshot.TextSpec {
+                x: MARGIN_X + 28.0, y: 65.0 + (1.0 - u_badge) * 10.0, size_pt: 12.0, face: ui.FACE_SEMIBOLD
+                ink: bloodshot.mix_color(BG, PAPER, u_badge)
+            })
+            bloodshot.draw_text_spec(mut v, mut stage, "top_tag", "60 FPS // DETERMINISTIC", bloodshot.TextSpec {
+                x: MARGIN_X + CONTENT_W - r.tag_w, y: 65.0 + (1.0 - u_badge) * 10.0, size_pt: 12.0, face: ui.FACE_MEDIUM
+                ink: bloodshot.mix_color(BG, MUTED, u_badge)
+            })
+
+            // Sweeping Swiss divider rule
+            let rule_rect = ui.Rect.new(MARGIN_X, 118.0, CONTENT_W * u_rule, 1.5)
+            let _ = bloodshot.draw_panel_spec(mut v, "top_rule", rule_rect, bloodshot.PanelSpec {
+                fill: bloodshot.mix_color(HAIRLINE, ACCENT, u_flash * 0.65)
+            })
+
+            // Hero masked-rise headline
+            bloodshot.draw_masked_rise_spec(mut v, mut stage, "headline", "DESIGN IN CODE.", bloodshot.MaskedRiseSpec {
+                x: MARGIN_X, y: 156.0, size_pt: 74.0, face: ui.FACE_BOLD
+                ink: PAPER, progress: u_head, lift_pt: 56.0
+            })
+
+            // Sub-headline slot-roll swap synced to beat 5
+            let sub_ink = bloodshot.mix_color(BG, MUTED, u_sub)
+            let accent_ink = bloodshot.mix_color(ACCENT, PAPER, u_flash * 0.4)
+            bloodshot.draw_slot_roll_spec(
+                mut v, mut stage, "slot_sub",
+                "FIVE APPS. ONE TIMELINE.",
+                "ZERO APPS. ONE 5 MB BINARY.",
+                bloodshot.SlotRollSpec {
+                    x: MARGIN_X, y: 266.0, size_pt: 30.0, face: ui.FACE_SEMIBOLD
+                    old_ink: sub_ink, new_ink: accent_ink
+                    progress: u_roll, roll_pt: 32.0
+                }
+            )
+
+            // Three staggered Swiss telemetry cards
+            let gap = 18.0
+            let cw = (CONTENT_W - gap * 2.0) / 3.0
+            draw_metric_card(mut v, mut stage, "c1", MARGIN_X, cw, u_c1, "5 MB", "NATIVE BINARY")
+            draw_metric_card(mut v, mut stage, "c2", MARGIN_X + cw + gap, cw, u_c2, "8x", "LINEAR SHUTTER")
+            draw_metric_card(mut v, mut stage, "c3", MARGIN_X + (cw + gap) * 2.0, cw, u_c3, "120 BPM", "LOCKED CLOCK")
+
+            // Bottom timeline progress rail
+            let rail_bg = ui.Rect.new(MARGIN_X, 496.0, CONTENT_W, 2.0)
+            let _ = bloodshot.draw_panel_spec(mut v, "rail_bg", rail_bg, bloodshot.PanelSpec { fill: HAIRLINE })
+            let rail_fg = ui.Rect.new(MARGIN_X, 496.0, CONTENT_W * u_prog, 2.0)
+            let _ = bloodshot.draw_panel_spec(mut v, "rail_fg", rail_fg, bloodshot.PanelSpec { fill: ACCENT })
+        }
+    }
+}
+
+priv fn build_scene(wav_path: str) -> bloodshot.Scene<KineticRig> needs { std.sys.Fs, bloodshot.TextHost } fails { bloodshot.Error } {
+    let g = clock()
+    let seq = bloodshot.Seq.new()
+    let _ = seq.beat("Grid")
+    seq.seek(g.beat_ns(2))
+    let _ = seq.beat("Headline")
+    seq.seek(g.beat_ns(5))
+    let _ = seq.beat("SlotRoll")
+    seq.seek(g.beat_ns(6))
+    let _ = seq.beat("Specs")
+    seq.seek(g.beat_ns(10))
+
+    let track = audio.sfx.Track.new(g.beat_ns(10), 48000u32)
+    track.add_harmonic_tick(g.beat_s(1), 330.0, -0.30, -20.0)
+    track.add_harmonic_tick(g.beat_s(2), 440.0, 0.0, -16.0)
+    track.add_anticipation_riser(g.beat_s(5), 0.34, -22.0)
+    track.add_harmonic_tick(g.beat_s(5), 660.0, 0.0, -10.5)
+    track.add_harmonic_tick(g.beat_s(6), 520.0, -0.25, -18.0)
+    track.add_harmonic_tick(g.beat_s(6) + 0.14, 580.0, 0.0, -18.0)
+    track.add_harmonic_tick(g.beat_s(6) + 0.28, 640.0, 0.25, -18.0)
+    bloodshot.write_wav_i16(wav_path, track.master_clean(-21.5, -2.5))?
+
+    bloodshot.Scene<KineticRig> {
+        title: "Swiss Kinetic", duration_ns: g.beat_ns(10), tl: seq.compile_timeline()?
+        spec: bloodshot.CanvasSpec { shutter_samples: bloodshot.SubSamples(8u8), ..bloodshot.CanvasSpec.hd1080p60() }
+        rig: KineticRig {
+            badge_w: bloodshot.exact_advance("BLOODSHOT · 01", 12.0, ui.FACE_SEMIBOLD)
+            tag_w: bloodshot.exact_advance("60 FPS // DETERMINISTIC", 12.0, ui.FACE_MEDIUM)
+        }
+        auto_glide: true, audio: [bloodshot.AudioClip.single(wav_path)]
+    }
+}
+
+pub fn run(args: Vec<str>) -> u8 needs {
+    std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Clock,
+    ui.WindowHost, bloodshot.Host, bloodshot.TextHost
+} {
+    let params = try { bloodshot.FilmParams.parse(args)? } catch { u => return cli.report(u) }
+    try {
+        params.apply_cli_overrides()?
+        match params.finish()? {
+            .Some(opts) => {
+                let tmp_dir = std.sys.temp_dir()
+                let (pid, nonce) = std.sys.Fs.temp_seed("swiss-kinetic")
+                let wav = std.path.join_in(std.path.host_flavor(), tmp_dir, "bloodshot-swiss-${pid}-${nonce}.wav")
+                defer { std.sys.Fs.remove(wav) ?? () }
+                bloodshot.run_scene_cli(build_scene(wav)?, opts)
+            }
+            .None => 0u8
+        }
+    } catch {
+        e => { std.sys.Stdio.eprintln("Swiss Kinetic: ${e.detail}"); 1u8 }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        run(std.os.args())
+    }
+}
