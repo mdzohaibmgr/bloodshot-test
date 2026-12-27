@@ -5,9 +5,9 @@ namespace bloodshot.swiss_kinetic
 priv const BG: ui.Color = ui.Color.srgb(12u8, 13u8, 16u8, 1.0)
 priv const CARD: ui.Color = ui.Color.srgb(22u8, 24u8, 30u8, 1.0)
 priv const HAIRLINE: ui.Color = ui.Color.srgb(56u8, 60u8, 68u8, 1.0)
-priv const MUTED: ui.Color = ui.Color.srgb(138u8, 144u8, 156u8, 1.0)
+priv const MUTED: ui.Color = ui.Color.srgb(176u8, 182u8, 194u8, 1.0)
 priv const PAPER: ui.Color = ui.Color.srgb(245u8, 242u8, 232u8, 1.0)
-priv const ACCENT: ui.Color = ui.Color.srgb(242u8, 88u8, 46u8, 1.0)
+priv const ACCENT: ui.Color = ui.Color.srgb(255u8, 118u8, 74u8, 1.0)
 
 priv const MARGIN_X: f32 = 72.0
 priv const CONTENT_W: f32 = 816.0
@@ -39,27 +39,24 @@ priv fn draw_metric_card(
     label: str,
 ) {
     let e = ease_out(progress)
-    let y = 374.0 + (1.0 - e) * 26.0
+    let y = 374.0
     let fill = bloodshot.mix_color(BG, CARD, e)
     let border = bloodshot.mix_color(BG, HAIRLINE, e)
     let rect = ui.Rect.new(x, y, w, 92.0)
     let _ = bloodshot.draw_panel_spec(mut v, "${key}_bg", rect, bloodshot.PanelSpec {
         radius: 10.0, fill, border, border_w: 1.0
     })
-    let bar_w = (w - 36.0) * e
-    if bar_w > 1.0 {
-        let bar = ui.Rect.new(x + 18.0, y + 14.0, bar_w, 2.0)
-        let _ = bloodshot.draw_panel_spec(mut v, "${key}_bar", bar, bloodshot.PanelSpec {
-            fill: bloodshot.mix_color(CARD, ACCENT, e)
-        })
-    }
-    bloodshot.draw_text_spec(mut v, mut stage, "${key}_val", value, bloodshot.TextSpec {
-        x: x + 18.0, y: y + 26.0, size_pt: 28.0, face: ui.FACE_BOLD
-        ink: bloodshot.mix_color(CARD, PAPER, e)
+    let bar = ui.Rect.new(x + 18.0, y + 14.0, (w - 36.0) * e, 2.0)
+    let _ = bloodshot.draw_panel_spec(mut v, "${key}_bar", bar, bloodshot.PanelSpec {
+        fill: bloodshot.mix_color(BG, ACCENT, e)
     })
-    bloodshot.draw_text_spec(mut v, mut stage, "${key}_lbl", label, bloodshot.TextSpec {
+    bloodshot.draw_masked_rise_spec(mut v, mut stage, "${key}_val", value, bloodshot.MaskedRiseSpec {
+        x: x + 18.0, y: y + 26.0, size_pt: 28.0, face: ui.FACE_BOLD
+        ink: PAPER, progress: e, lift_pt: 24.0
+    })
+    bloodshot.draw_masked_rise_spec(mut v, mut stage, "${key}_lbl", label, bloodshot.MaskedRiseSpec {
         x: x + 18.0, y: y + 62.0, size_pt: 11.0, face: ui.FACE_MEDIUM
-        ink: bloodshot.mix_color(CARD, MUTED, e)
+        ink: MUTED, progress: e, lift_pt: 14.0
     })
 }
 
@@ -69,10 +66,9 @@ impl bloodshot.Painter for KineticRig {
         let g = clock()
 
         let u_rule = ease_out(bloodshot.ramp(t, g.beat_ns(0), bloodshot.ms(650)))
-        let u_badge = ease_out(bloodshot.ramp(t, g.beat_ns(1), bloodshot.ms(420)))
+        let u_badge = ease_out(bloodshot.ramp(t, g.beat_ns(0) + bloodshot.ms(180), bloodshot.ms(450)))
         let u_head = ease_out(bloodshot.ramp(t, g.beat_ns(2), bloodshot.ms(520)))
-        let u_sub = ease_out(bloodshot.ramp(t, g.beat_ns(3), bloodshot.ms(460)))
-        let u_roll = ease_io(bloodshot.ramp(t, g.beat_ns(5), bloodshot.ms(460)))
+        let u_roll = ease_io(bloodshot.ramp(t, g.beat_ns(5), bloodshot.ms(480)))
         let u_flash = bloodshot.flash(t, g.beat_ns(5), bloodshot.ms(380))
         let u_c1 = bloodshot.ramp(t, g.beat_ns(6), bloodshot.ms(420))
         let u_c2 = bloodshot.ramp(t, g.beat_ns(6) + bloodshot.ms(140), bloodshot.ms(420))
@@ -85,22 +81,22 @@ impl bloodshot.Painter for KineticRig {
 
             // Top Swiss header row: pill badge + deterministic index
             let pill_w = r.badge_w + 40.0
-            let pill_rect = ui.Rect.new(MARGIN_X, 58.0 + (1.0 - u_badge) * 10.0, pill_w, 30.0)
+            let pill_rect = ui.Rect.new(MARGIN_X, 58.0, pill_w, 30.0)
             let _ = bloodshot.draw_pill_spec(mut v, "badge_pill", pill_rect, bloodshot.PillSpec {
                 fill: bloodshot.mix_color(BG, CARD, u_badge)
                 border: bloodshot.mix_color(BG, HAIRLINE, u_badge), border_w: 1.0
             })
-            let dot_rect = ui.Rect.new(MARGIN_X + 14.0, 69.0 + (1.0 - u_badge) * 10.0, 8.0, 8.0)
+            let dot_rect = ui.Rect.new(MARGIN_X + 14.0, 69.0, 8.0, 8.0)
             let _ = bloodshot.draw_panel_spec(mut v, "badge_dot", dot_rect, bloodshot.PanelSpec {
                 radius: 4.0, fill: bloodshot.mix_color(BG, ACCENT, u_badge)
             })
-            bloodshot.draw_text_spec(mut v, mut stage, "badge_txt", "BLOODSHOT · 01", bloodshot.TextSpec {
-                x: MARGIN_X + 28.0, y: 65.0 + (1.0 - u_badge) * 10.0, size_pt: 12.0, face: ui.FACE_SEMIBOLD
-                ink: bloodshot.mix_color(BG, PAPER, u_badge)
+            bloodshot.draw_masked_rise_spec(mut v, mut stage, "badge_txt", "BLOODSHOT · 01", bloodshot.MaskedRiseSpec {
+                x: MARGIN_X + 28.0, y: 65.0, size_pt: 12.0, face: ui.FACE_SEMIBOLD
+                ink: PAPER, progress: u_badge, lift_pt: 14.0
             })
-            bloodshot.draw_text_spec(mut v, mut stage, "top_tag", "60 FPS // DETERMINISTIC", bloodshot.TextSpec {
-                x: MARGIN_X + CONTENT_W - r.tag_w, y: 65.0 + (1.0 - u_badge) * 10.0, size_pt: 12.0, face: ui.FACE_MEDIUM
-                ink: bloodshot.mix_color(BG, MUTED, u_badge)
+            bloodshot.draw_masked_rise_spec(mut v, mut stage, "top_tag", "60 FPS // DETERMINISTIC", bloodshot.MaskedRiseSpec {
+                x: MARGIN_X + CONTENT_W - r.tag_w, y: 65.0, size_pt: 12.0, face: ui.FACE_MEDIUM
+                ink: MUTED, progress: u_badge, lift_pt: 14.0
             })
 
             // Sweeping Swiss divider rule
@@ -116,7 +112,6 @@ impl bloodshot.Painter for KineticRig {
             })
 
             // Sub-headline slot-roll swap synced to beat 5
-            let sub_ink = bloodshot.mix_color(BG, MUTED, u_sub)
             let accent_ink = bloodshot.mix_color(ACCENT, PAPER, u_flash * 0.4)
             bloodshot.draw_slot_roll_spec(
                 mut v, mut stage, "slot_sub",
@@ -124,7 +119,7 @@ impl bloodshot.Painter for KineticRig {
                 "ZERO APPS. ONE 5 MB BINARY.",
                 bloodshot.SlotRollSpec {
                     x: MARGIN_X, y: 266.0, size_pt: 30.0, face: ui.FACE_SEMIBOLD
-                    old_ink: sub_ink, new_ink: accent_ink
+                    old_ink: MUTED, new_ink: accent_ink
                     progress: u_roll, roll_pt: 32.0
                 }
             )
