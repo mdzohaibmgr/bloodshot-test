@@ -6,9 +6,10 @@ on:
       film:
         description: "Kaunsi film render karni hai?"
         required: true
-        default: "chronos_dial"
+        default: "swiss_kinetic"
         type: choice
         options:
+          - swiss_kinetic
           - chronos_dial
           - celadon
           - copper_relay
@@ -42,7 +43,7 @@ jobs:
       - name: Clone Bloodshot (dev branch)
         run: |
           git clone --depth 1 -b dev https://github.com/anomalyco/bloodshot.git bloodshot
-          cp films/chronos_dial.blood bloodshot/src/examples/flagship/chronos_dial.blood
+          cp films/*.blood bloodshot/src/examples/flagship/
 
       - name: Setup Blood 0.0.23 toolchain
         working-directory: bloodshot
@@ -65,6 +66,9 @@ jobs:
           if [ "$FILM" = "copper_relay" ]; then
             ./target/copper_relay --still out/preview_f90.png --at f90
             ./scripts/bloodshot render copper_relay out/copper_relay.mp4 --backend ffmpeg
+          elif [ "$FILM" = "swiss_kinetic" ]; then
+            ./target/swiss_kinetic --still out/preview_f210.png --at f210
+            ./scripts/bloodshot render swiss_kinetic out/swiss_kinetic.mp4 --backend ffmpeg
           elif [ "$FILM" = "celadon" ]; then
             BLOODSHOT_SPP=32 ./target/celadon --still out/preview_f57.png --at f57
             BLOODSHOT_SPP=12 ./scripts/bloodshot render celadon out/celadon.mp4 --fps 30 --size 1280x720 --backend ffmpeg
