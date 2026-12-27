@@ -1,27 +1,31 @@
-
 name: Render Bloodshot Test Film
 
 on:
   workflow_dispatch:
     inputs:
       film:
-        description: "Kaunsi example film render karni hai?"
+        description: "Kaunsi film render karni hai?"
         required: true
-        default: "copper_relay"
+        default: "chronos_dial"
         type: choice
         options:
-          - copper_relay
+          - chronos_dial
           - celadon
+          - copper_relay
 
 jobs:
   render:
     runs-on: macos-15
-    timeout-minutes: 20
+    timeout-minutes: 25
 
     steps:
+      - name: Checkout your repo
+        uses: actions/checkout@v4
+
       - name: Clone Bloodshot (dev branch)
         run: |
           git clone --depth 1 -b dev https://github.com/anomalyco/bloodshot.git bloodshot
+          cp films/chronos_dial.blood bloodshot/src/examples/flagship/chronos_dial.blood
 
       - name: Setup Blood 0.0.23 toolchain
         working-directory: bloodshot
@@ -41,9 +45,12 @@ jobs:
           if [ "$FILM" = "copper_relay" ]; then
             ./target/copper_relay --still out/preview_f90.png --at f90
             ./scripts/bloodshot render copper_relay out/copper_relay.mp4
-          else
+          elif [ "$FILM" = "celadon" ]; then
             ./target/celadon --still out/preview_f57.png --at f57
             ./scripts/bloodshot render celadon out/celadon.mp4
+          else
+            ./target/chronos_dial --still out/preview_f150.png --at f150
+            ./scripts/bloodshot render chronos_dial out/chronos_dial.mp4
           fi
 
           ls -lh out/
